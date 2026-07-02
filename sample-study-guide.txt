@@ -1,0 +1,30 @@
+NETWORKING FUNDAMENTALS - STUDY GUIDE
+
+Glossary of Key Terms
+
+Router: a device that forwards data packets between computer networks and directs traffic on the internet.
+Switch: a device that connects devices within a single network and uses MAC addresses to forward data to the right destination.
+Firewall: a security system that monitors and controls incoming and outgoing network traffic based on predetermined rules.
+DNS - the Domain Name System that translates human readable domain names into IP addresses.
+DHCP - a protocol that automatically assigns IP addresses to devices on a network.
+Subnet: a logical subdivision of an IP network that improves performance and security.
+Latency: the time it takes for a data packet to travel from source to destination.
+Bandwidth: the maximum amount of data that can be transmitted over a connection in a given time.
+Packet: a small unit of data transmitted over a network, containing both payload and control information.
+Gateway: a node that serves as an access point to another network, often translating between protocols.
+
+Chapter 2. Core Concepts
+
+Encryption is a process of encoding information so that only authorized parties can read it.
+The OSI Model refers to a seven layer framework that standardizes the functions of a telecommunication system.
+TCP is a connection-oriented protocol that guarantees reliable, ordered delivery of data between applications.
+UDP is a connectionless protocol used when speed matters more than guaranteed delivery, such as video streaming.
+A VPN is a secure, encrypted tunnel between a device and a network over the public internet.
+
+Practice Questions
+
+Q: Which protocol automatically assigns IP addresses on a network?
+A: DHCP
+
+Q: What device filters traffic based on security rules?
+A: Firewall

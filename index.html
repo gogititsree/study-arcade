@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Arcade — turn your study guides into games</title>
+<meta name="description" content="Upload study guides or textbooks and generate crosswords, word searches, matching games, flashcards, and quizzes to prep for your exam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<!-- Open-source libraries (CDN) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wordmark">
+    <span class="wordmark-tile">S</span>
+    <h1>Study&nbsp;Arcade</h1>
+  </div>
+  <p class="tagline">Feed it a study guide. Get back <mark>games</mark>.</p>
+</header>
+
+<main class="layout">
+
+  <!-- ============ LEFT: SOURCE MATERIAL ============ -->
+  <aside class="panel source-panel">
+    <h2 class="panel-title">1 · Source material</h2>
+
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload study guides or textbooks">
+      <p><strong>Drop files here</strong> or click to browse</p>
+      <p class="hint">PDF · DOCX · TXT · MD — add as many as you like</p>
+      <input type="file" id="file-input" multiple accept=".pdf,.docx,.txt,.md,.text" hidden>
+    </div>
+    <ul id="file-list" class="file-list" aria-live="polite"></ul>
+
+    <details class="paste-details">
+      <summary>Or paste text / a glossary</summary>
+      <textarea id="paste-area" rows="6" placeholder="Paste chapter text, or a glossary like:&#10;Osmosis: movement of water across a membrane&#10;Mitosis — cell division producing identical cells"></textarea>
+      <button id="add-paste" class="btn btn-quiet">Add pasted text</button>
+    </details>
+
+    <button id="build-btn" class="btn btn-primary" disabled>Extract terms &amp; build games</button>
+    <p id="build-status" class="status" role="status"></p>
+
+    <!-- Augment -->
+    <section class="augment">
+      <h2 class="panel-title">2 · Augment from the web <span class="opt">optional</span></h2>
+      <p class="hint">Pulls short, free Wikipedia summaries for a topic and mixes them into your games.</p>
+      <div class="augment-row">
+        <input type="text" id="augment-topic" placeholder="e.g. CompTIA Security+, photosynthesis">
+        <button id="augment-btn" class="btn btn-quiet">Search &amp; add</button>
+      </div>
+      <label class="check"><input type="checkbox" id="augment-related" checked> Also fetch terms related to my extracted terms</label>
+      <p id="augment-status" class="status" role="status"></p>
+    </section>
+
+    <!-- Term review -->
+    <section id="terms-section" class="terms-section" hidden>
+      <h2 class="panel-title">3 · Review terms <span id="term-count" class="count-pill">0</span></h2>
+      <p class="hint">Uncheck anything wrong before playing. Click a definition to edit it.</p>
+      <ul id="term-list" class="term-list"></ul>
+      <div class="term-actions">
+        <button id="add-term-btn" class="btn btn-quiet">+ Add a term</button>
+        <button id="save-set-btn" class="btn btn-quiet">Save set</button>
+      </div>
+    </section>
+
+    <!-- Saved sets (IndexedDB) -->
+    <section class="library">
+      <h2 class="panel-title">Library <span class="opt">saved in your browser</span></h2>
+      <ul id="set-list" class="set-list"><li class="hint">No saved sets yet.</li></ul>
+    </section>
+  </aside>
+
+  <!-- ============ RIGHT: GAMES ============ -->
+  <section class="panel games-panel">
+    <div id="games-empty" class="games-empty">
+      <div class="empty-card"><span>?</span></div>
+      <h2>Your games appear here</h2>
+      <p>Upload a study guide on the left and press <strong>Extract terms &amp; build games</strong>. You need at least 4 good terms to unlock every game.</p>
+    </div>
+
+    <div id="games-ui" hidden>
+      <nav class="game-tabs" role="tablist" aria-label="Games">
+        <button class="game-tab active" data-game="flashcards" role="tab">Flashcards</button>
+        <button class="game-tab" data-game="match" role="tab">Match&nbsp;up</button>
+        <button class="game-tab" data-game="quiz" role="tab">Quiz</button>
+        <button class="game-tab" data-game="wordsearch" role="tab">Word&nbsp;search</button>
+        <button class="game-tab" data-game="crossword" role="tab">Crossword</button>
+        <button class="game-tab" data-game="bank" role="tab">Question&nbsp;bank</button>
+      </nav>
+      <div id="game-stage" class="game-stage"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>100% free &amp; open: <a href="https://mozilla.github.io/pdf.js/" rel="noopener">PDF.js</a> ·
+     <a href="https://github.com/mwilliamson/mammoth.js" rel="noopener">Mammoth</a> ·
+     <a href="https://dexie.org" rel="noopener">Dexie / IndexedDB</a> ·
+     <a href="https://www.mediawiki.org/wiki/API:REST_API" rel="noopener">Wikipedia API</a>.
+     Everything runs in your browser — your documents never leave your device.</p>
+</footer>
+
+<script src="js/extract.js"></script>
+<script src="js/augment.js"></script>
+<script src="js/games.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
