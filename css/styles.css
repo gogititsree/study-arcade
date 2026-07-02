@@ -279,6 +279,53 @@ mark{background:linear-gradient(105deg,transparent 2%,var(--hi) 4%,var(--hi) 96%
 .bank-table td:first-child{font-weight:600;white-space:nowrap}
 .bank-actions{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 
+/* ---------- hangman ---------- */
+.hm-row{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+.hm-right{flex:1;min-width:220px}
+.hm-figure{
+  background:var(--card);border:1.5px solid var(--ink);border-radius:10px;
+  padding:8px;box-shadow:var(--shadow);transform:rotate(-1deg);
+}
+.hm-word{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.hm-slot{
+  width:30px;height:38px;border-bottom:3px solid var(--ink);
+  display:grid;place-items:center;font-family:var(--font-mono);
+  font-weight:600;font-size:20px;
+}
+.hm-space{width:18px}
+.hm-kb{display:flex;flex-wrap:wrap;gap:6px;max-width:560px}
+.hm-key{
+  width:36px;height:38px;border:1.5px solid var(--ink);border-radius:6px;
+  background:var(--card);font-family:var(--font-mono);font-weight:600;font-size:14px;
+}
+.hm-key:disabled{opacity:.45;cursor:not-allowed}
+.hm-key.hm-hit{background:var(--green);color:#fff;border-color:var(--green);opacity:1}
+.hm-key.hm-miss{background:var(--coral);color:#fff;border-color:var(--coral);opacity:1}
+
+/* ---------- progress ---------- */
+.prog-list{margin-top:14px;max-height:460px;overflow:auto}
+.prog-row{
+  display:grid;grid-template-columns:minmax(110px,180px) 1fr 110px;
+  gap:12px;align-items:center;padding:7px 4px;
+  border-bottom:1px dashed var(--line);font-size:13.5px;
+}
+.prog-term{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog-bar{height:12px;background:var(--paper);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.prog-fill{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .3s}
+.prog-fill.low{background:var(--coral)}
+.prog-num{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);text-align:right}
+
+/* ---------- AI section ---------- */
+.ai-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.ai-grid select,.ai-grid input{
+  border:1px solid var(--line);border-radius:8px;padding:9px 11px;
+  font-size:14px;font-family:inherit;background:var(--card);
+}
+#ai-help code{
+  background:var(--paper);border:1px solid var(--line);border-radius:4px;
+  padding:1px 5px;font-family:var(--font-mono);font-size:11.5px;
+}
+
 /* ---------- footer ---------- */
 .footer{padding:10px clamp(16px,4vw,44px) 30px;font-size:12.5px;color:var(--ink-soft)}
 

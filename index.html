@@ -61,9 +61,25 @@
       <p id="augment-status" class="status" role="status"></p>
     </section>
 
+    <!-- AI boost -->
+    <section class="augment">
+      <h2 class="panel-title">3 · AI question boost <span class="opt">optional</span></h2>
+      <p class="hint">Generate extra exam-style questions from your terms using a <strong>free local model via <a href="https://ollama.com" rel="noopener">Ollama</a></strong>, or your own Anthropic API key. Keys stay in your browser.</p>
+      <div class="ai-grid">
+        <select id="ai-provider" aria-label="AI provider">
+          <option value="ollama">Ollama (local, free)</option>
+          <option value="anthropic">Anthropic API (your key)</option>
+        </select>
+        <input type="text" id="ai-field" placeholder="Model, e.g. llama3.2" autocomplete="off">
+        <button id="ai-btn" class="btn btn-quiet">Generate 10 questions</button>
+      </div>
+      <p class="hint" id="ai-help">Run <code>OLLAMA_ORIGINS="*" ollama serve</code> locally, then <code>ollama pull llama3.2</code>.</p>
+      <p id="ai-status" class="status" role="status"></p>
+    </section>
+
     <!-- Term review -->
     <section id="terms-section" class="terms-section" hidden>
-      <h2 class="panel-title">3 · Review terms <span id="term-count" class="count-pill">0</span></h2>
+      <h2 class="panel-title">4 · Review terms <span id="term-count" class="count-pill">0</span></h2>
       <p class="hint">Uncheck anything wrong before playing. Click a definition to edit it.</p>
       <ul id="term-list" class="term-list"></ul>
       <div class="term-actions">
@@ -99,7 +115,9 @@
         <button class="game-tab" data-game="typeit" role="tab">Type&nbsp;it</button>
         <button class="game-tab" data-game="wordsearch" role="tab">Word&nbsp;search</button>
         <button class="game-tab" data-game="crossword" role="tab">Crossword</button>
+        <button class="game-tab" data-game="hangman" role="tab">Hangman</button>
         <button class="game-tab" data-game="bank" role="tab">Question&nbsp;bank</button>
+        <button class="game-tab" data-game="progress" role="tab">📈&nbsp;Progress</button>
       </nav>
       <div id="game-stage" class="game-stage"></div>
     </div>
@@ -116,6 +134,7 @@
 
 <script src="js/extract.js"></script>
 <script src="js/augment.js"></script>
+<script src="js/ai.js"></script>
 <script src="js/games.js"></script>
 <script src="js/app.js"></script>
 <script>

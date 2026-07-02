@@ -1,10 +1,10 @@
 /* Service worker — caches the app shell + CDN libraries so Study Arcade
    works offline after the first visit. Wikipedia augmentation still
    needs a connection; everything else runs locally. */
-const CACHE = "study-arcade-v2";
+const CACHE = "study-arcade-v3";
 const SHELL = [
   ".", "index.html", "css/styles.css",
-  "js/app.js", "js/extract.js", "js/augment.js", "js/games.js",
+  "js/app.js", "js/extract.js", "js/augment.js", "js/ai.js", "js/games.js",
   "favicon.svg", "manifest.webmanifest", "sample-study-guide.txt",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",

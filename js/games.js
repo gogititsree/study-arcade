@@ -10,25 +10,40 @@ const Games = (() => {
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  /* =================== FLASHCARDS =================== */
+  /* =================== FLASHCARDS (with smart review) =================== */
   function flashcards(stage, terms) {
-    let deck = shuffle(terms), i = 0;
+    let smart = !!window.Progress;
+    let deck, i = 0;
+
+    async function buildDeck() {
+      if (smart && window.Progress) {
+        const prog = await window.Progress.getAll();
+        const box = t => prog[t.term.toLowerCase()]?.box ?? 0; // unseen = 0 → first
+        deck = terms.slice().sort((a, b) => box(a) - box(b) || Math.random() - 0.5);
+      } else {
+        deck = shuffle(terms);
+      }
+    }
+
     stage.innerHTML = "";
     const head = el("div", "game-head",
       `<h3>Flashcards</h3><div class="controls">
-        <span class="scoreline" id="flash-pos"></span>
-        <button class="btn btn-quiet" id="flash-shuffle">Shuffle</button>
+        <label class="check" style="margin:0"><input type="checkbox" id="flash-smart" ${smart ? "checked" : ""}> Smart review <span class="opt">(missed cards come back first)</span></label>
+        <button class="btn btn-quiet" id="flash-shuffle">Reshuffle</button>
       </div>`);
     const wrap = el("div", "flash-wrap");
     const card = el("button", "flashcard");
     card.setAttribute("aria-label", "Flashcard — press to flip");
     const inner = el("div", "flash-inner");
     card.appendChild(inner);
+    const grade = el("div", "flash-nav",
+      `<button class="btn btn-quiet" id="flash-miss" style="border-color:var(--coral);color:var(--coral)">✗ Missed it</button>
+       <span class="flash-count" id="flash-count"></span>
+       <button class="btn btn-quiet" id="flash-got" style="border-color:var(--green);color:var(--green)">✓ Got it</button>`);
     const nav = el("div", "flash-nav",
       `<button class="btn btn-quiet" id="flash-prev">← Prev</button>
-       <span class="flash-count" id="flash-count"></span>
-       <button class="btn btn-hi" id="flash-next">Next →</button>`);
-    wrap.append(card, nav);
+       <button class="btn btn-hi" id="flash-next">Skip →</button>`);
+    wrap.append(card, grade, nav);
     stage.append(head, wrap);
 
     function render() {
@@ -39,11 +54,16 @@ const Games = (() => {
          <div class="flash-face back"><span class="label">Definition</span><span>${esc(t.def)}</span></div>`;
       stage.querySelector("#flash-count").textContent = `${i + 1} / ${deck.length}`;
     }
+    const advance = () => { i = (i + 1) % deck.length; render(); };
     card.onclick = () => card.classList.toggle("flipped");
     stage.querySelector("#flash-prev").onclick = () => { i = (i - 1 + deck.length) % deck.length; render(); };
-    stage.querySelector("#flash-next").onclick = () => { i = (i + 1) % deck.length; render(); };
-    stage.querySelector("#flash-shuffle").onclick = () => { deck = shuffle(deck); i = 0; render(); };
-    render();
+    stage.querySelector("#flash-next").onclick = advance;
+    stage.querySelector("#flash-got").onclick = () => { window.Progress?.record(deck[i].term, true); advance(); };
+    stage.querySelector("#flash-miss").onclick = () => { window.Progress?.record(deck[i].term, false); advance(); };
+    stage.querySelector("#flash-shuffle").onclick = async () => { await buildDeck(); i = 0; render(); };
+    stage.querySelector("#flash-smart").onchange = async e => { smart = e.target.checked; await buildDeck(); i = 0; render(); };
+
+    buildDeck().then(render);
   }
 
   /* =================== MATCH UP =================== */
@@ -112,7 +132,9 @@ const Games = (() => {
         const b = el("button", "quiz-opt", esc(o));
         b.onclick = () => {
           optWrap.querySelectorAll("button").forEach(x => x.disabled = true);
-          if (o === q.term) { b.classList.add("correct"); score++; }
+          const right = o === q.term;
+          window.Progress?.record(q.term, right);
+          if (right) { b.classList.add("correct"); score++; }
           else {
             b.classList.add("incorrect");
             [...optWrap.children].find(x => x.textContent === q.term)?.classList.add("correct");
@@ -179,6 +201,7 @@ const Games = (() => {
       const submit = () => {
         if (box.querySelector("#ti-next")) return;
         const right = isRight(input.value, q.term);
+        window.Progress?.record(q.term, right);
         if (right) score++;
         fb.textContent = right ? "Correct! ✔" : `Not quite — the answer is “${q.term}”.`;
         fb.className = "status " + (right ? "ok" : "err");
@@ -449,7 +472,127 @@ const Games = (() => {
     stage.querySelector("#bank-print").onclick = () => window.print();
   }
 
-  const renderers = { flashcards, match, quiz, typeit, wordsearch, crossword, bank };
+  /* =================== HANGMAN =================== */
+  function hangman(stage, terms) {
+    const pool = shuffle(terms.filter(t => {
+      const w = t.term.toUpperCase().replace(/[^A-Z ]/g, "");
+      return w.replace(/ /g, "").length >= 3 && w.length <= 18;
+    }));
+    if (!pool.length) { stage.innerHTML = "<p class='hint'>No suitable terms for hangman.</p>"; return; }
+    let round = 0, streak = 0;
+
+    function play() {
+      const t = pool[round % pool.length];
+      const word = t.term.toUpperCase().replace(/[^A-Z ]/g, "");
+      const letters = new Set(word.replace(/ /g, ""));
+      const guessed = new Set();
+      let wrong = 0;
+      const MAX = 6;
+
+      stage.innerHTML = "";
+      const head = el("div", "game-head",
+        `<h3>Hangman</h3><span class="scoreline" id="hm-score">Streak: ${streak}</span>`);
+      const fig = el("div", "hm-figure");
+      fig.innerHTML = `<svg viewBox="0 0 120 140" width="120" height="140" aria-hidden="true">
+        <line x1="10" y1="130" x2="90" y2="130" stroke="var(--ink)" stroke-width="3"/>
+        <line x1="30" y1="130" x2="30" y2="15" stroke="var(--ink)" stroke-width="3"/>
+        <line x1="30" y1="15" x2="80" y2="15" stroke="var(--ink)" stroke-width="3"/>
+        <line x1="80" y1="15" x2="80" y2="30" stroke="var(--ink)" stroke-width="2"/>
+        <circle id="hm-p1" cx="80" cy="42" r="12" stroke="var(--coral)" stroke-width="3" fill="none" opacity="0"/>
+        <line id="hm-p2" x1="80" y1="54" x2="80" y2="92" stroke="var(--coral)" stroke-width="3" opacity="0"/>
+        <line id="hm-p3" x1="80" y1="62" x2="62" y2="78" stroke="var(--coral)" stroke-width="3" opacity="0"/>
+        <line id="hm-p4" x1="80" y1="62" x2="98" y2="78" stroke="var(--coral)" stroke-width="3" opacity="0"/>
+        <line id="hm-p5" x1="80" y1="92" x2="64" y2="112" stroke="var(--coral)" stroke-width="3" opacity="0"/>
+        <line id="hm-p6" x1="80" y1="92" x2="96" y2="112" stroke="var(--coral)" stroke-width="3" opacity="0"/>
+      </svg>`;
+      const clue = el("p", "quiz-q", `<span class="qlabel">CLUE</span>${esc(t.def)}`);
+      const slots = el("div", "hm-word");
+      const kb = el("div", "hm-kb");
+      const status = el("p", "status");
+      const row = el("div", "hm-row");
+      row.append(fig, el("div", "hm-right"));
+      row.lastChild.append(slots, status);
+      stage.append(head, clue, row, kb);
+
+      function renderWord() {
+        slots.innerHTML = word.split("").map(ch =>
+          ch === " " ? `<span class="hm-space"></span>` :
+          `<span class="hm-slot">${guessed.has(ch) ? ch : ""}</span>`).join("");
+      }
+      function finish(won) {
+        kb.querySelectorAll("button").forEach(b => b.disabled = true);
+        window.Progress?.record(t.term, won);
+        streak = won ? streak + 1 : 0;
+        status.textContent = won ? "You got it! 🎉" : `Out of guesses — it was “${t.term}”.`;
+        status.className = "status " + (won ? "ok" : "err");
+        if (!won) letters.forEach(ch => guessed.add(ch)), renderWord();
+        const next = el("button", "btn btn-hi quiz-next", "Next word →");
+        next.onclick = () => { round++; play(); };
+        status.after(next); next.focus();
+      }
+      function guess(ch, btn) {
+        btn.disabled = true;
+        guessed.add(ch);
+        if (letters.has(ch)) {
+          btn.classList.add("hm-hit");
+          renderWord();
+          if ([...letters].every(l => guessed.has(l))) finish(true);
+        } else {
+          btn.classList.add("hm-miss");
+          wrong++;
+          fig.querySelector(`#hm-p${wrong}`)?.setAttribute("opacity", "1");
+          if (wrong >= MAX) finish(false);
+        }
+      }
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(ch => {
+        const b = el("button", "hm-key", ch);
+        b.onclick = () => guess(ch, b);
+        kb.appendChild(b);
+      });
+      renderWord();
+    }
+    play();
+  }
+
+  /* =================== PROGRESS =================== */
+  function progress(stage, terms) {
+    stage.innerHTML = "<p class='hint'>Loading progress…</p>";
+    if (!window.Progress) { stage.innerHTML = "<p class='hint'>Progress tracking unavailable.</p>"; return; }
+    window.Progress.getAll().then(prog => {
+      stage.innerHTML = "";
+      const rows = terms.map(t => {
+        const p = prog[t.term.toLowerCase()];
+        return { term: t.term, seen: p?.seen || 0, correct: p?.correct || 0, box: p?.box || 0 };
+      }).sort((a, b) => (a.seen ? a.correct / a.seen : -1) - (b.seen ? b.correct / b.seen : -1));
+
+      const seenRows = rows.filter(r => r.seen);
+      const totalSeen = seenRows.reduce((s, r) => s + r.seen, 0);
+      const totalRight = seenRows.reduce((s, r) => s + r.correct, 0);
+      const mastered = rows.filter(r => r.box >= 4).length;
+
+      const head = el("div", "game-head",
+        `<h3>Progress</h3><div class="controls"><button class="btn btn-quiet" id="prog-reset">Reset progress</button></div>`);
+      const summary = el("p", "scoreline",
+        totalSeen
+          ? `${totalRight}/${totalSeen} correct overall · ${mastered}/${rows.length} terms mastered (box 4+) · weakest terms listed first`
+          : "No attempts recorded yet — grade flashcards or play Quiz / Type it / Hangman and results land here.");
+      const list = el("div", "prog-list");
+      for (const r of rows) {
+        const pct = r.seen ? Math.round((r.correct / r.seen) * 100) : 0;
+        const item = el("div", "prog-row");
+        item.innerHTML = `<span class="prog-term">${esc(r.term)}</span>
+          <span class="prog-bar"><span class="prog-fill${r.seen && pct < 50 ? " low" : ""}" style="width:${r.seen ? Math.max(pct, 4) : 0}%"></span></span>
+          <span class="prog-num">${r.seen ? pct + "% · " + r.correct + "/" + r.seen : "unseen"}</span>`;
+        list.appendChild(item);
+      }
+      stage.append(head, summary, list);
+      stage.querySelector("#prog-reset").onclick = async () => {
+        if (confirm("Clear all recorded progress?")) { await window.Progress.reset(); progress(stage, terms); }
+      };
+    });
+  }
+
+  const renderers = { flashcards, match, quiz, typeit, wordsearch, crossword, hangman, bank, progress };
   function render(game, stage, terms) { renderers[game]?.(stage, terms); }
 
   return { render };

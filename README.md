@@ -9,7 +9,9 @@ Turn study guides and textbooks into **games**: flashcards, match-up, quizzes, w
 - **Upload PDF, DOCX, TXT, or Markdown** (multiple files at once), or paste text/glossaries directly
 - **Automatic term mining** — finds `Term: definition` glossary lines, definitional sentences ("X is a…", "X refers to…"), heading+description patterns, and `Q:/A:` pairs
 - **Web augmentation** — searches the free Wikipedia API for a topic (e.g. *CompTIA Security+*) and/or looks up your extracted terms, mixing short summaries into your games
-- **Seven games**: Flashcards · Match up · Multiple-choice quiz · Type it (typed recall with typo-tolerant checking) · Word search · Auto-generated crossword · Question bank (export CSV/JSON, print to PDF)
+- **Eight games**: Flashcards · Match up · Multiple-choice quiz · Type it (typed recall with typo-tolerant checking) · Word search · Auto-generated crossword · Hangman · Question bank (export CSV/JSON, print to PDF)
+- **Spaced repetition** — every graded answer (flashcards, quiz, type-it, hangman) feeds a Leitner-box tracker in IndexedDB; "Smart review" surfaces your weakest cards first, and the **📈 Progress** tab shows per-term mastery with a reset option
+- **AI question boost (optional)** — generate fresh exam-style questions from your terms using a **free local model via [Ollama](https://ollama.com)** (open source, fully offline) or your own Anthropic API key (stored only in your browser, sent only to api.anthropic.com)
 - **Review step** — edit definitions inline, uncheck bad extractions, add terms manually
 - **Library** — save/load study sets in your browser via IndexedDB (Dexie), plus **import** previously exported JSON/CSV banks
 - **Works offline** — a service worker caches the app (PWA installable); only web augmentation needs a connection
@@ -22,6 +24,7 @@ Turn study guides and textbooks into **games**: flashcards, match-up, quizzes, w
 | DOCX extraction | [Mammoth.js](https://github.com/mwilliamson/mammoth.js) | BSD-2 |
 | Database (browser) | [Dexie.js](https://dexie.org) over IndexedDB | Apache-2.0 |
 | Web augmentation | [Wikipedia REST API](https://www.mediawiki.org/wiki/API:REST_API) | free, no key |
+| AI boost (optional) | [Ollama](https://ollama.com) local models | MIT, free |
 | Everything else | Vanilla HTML/CSS/JS | MIT (this repo) |
 
 No build step, no npm install — it's a static site.

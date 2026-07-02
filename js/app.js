@@ -14,6 +14,27 @@
   /* ---------- db ---------- */
   const db = new Dexie("study-arcade");
   db.version(1).stores({ sets: "++id,name,created" });
+  db.version(2).stores({ sets: "++id,name,created", progress: "key" });
+
+  /* ---------- progress store (Leitner boxes 1–5) ----------
+     Every graded attempt in Flashcards / Quiz / Type it / Hangman
+     lands here. Correct → up a box; wrong → back to box 1.
+     Smart review sorts lowest box first, so weak terms recur. */
+  window.Progress = {
+    async record(term, correct) {
+      const key = term.toLowerCase();
+      const cur = (await db.progress.get(key)) || { key, term, seen: 0, correct: 0, box: 1 };
+      cur.seen++; if (correct) cur.correct++;
+      cur.box = correct ? Math.min(5, (cur.box || 1) + 1) : 1;
+      cur.last = Date.now();
+      await db.progress.put(cur);
+    },
+    async getAll() {
+      const rows = await db.progress.toArray();
+      return Object.fromEntries(rows.map(r => [r.key, r]));
+    },
+    reset: () => db.progress.clear(),
+  };
 
   /* ---------- dom ---------- */
   const $ = s => document.querySelector(s);
@@ -143,6 +164,45 @@
       console.error(e);
       setStatus(augmentStatus, "Couldn't reach Wikipedia — check your connection.", "err");
     }
+  });
+
+  /* ---------- AI question boost ---------- */
+  const aiProvider = $("#ai-provider"), aiField = $("#ai-field"),
+    aiHelp = $("#ai-help"), aiStatus = $("#ai-status");
+
+  function aiUI() {
+    if (aiProvider.value === "anthropic") {
+      aiField.type = "password";
+      aiField.placeholder = "sk-ant-… (stored only in this browser)";
+      aiField.value = localStorage.getItem("sa-anthropic-key") || "";
+      aiHelp.innerHTML = 'Your key is kept in this browser\'s localStorage and sent only to api.anthropic.com. Get one at <a href="https://console.anthropic.com" rel="noopener">console.anthropic.com</a>.';
+    } else {
+      aiField.type = "text";
+      aiField.placeholder = "Model, e.g. llama3.2";
+      aiField.value = localStorage.getItem("sa-ollama-model") || "llama3.2";
+      aiHelp.innerHTML = 'Run <code>OLLAMA_ORIGINS="*" ollama serve</code> locally, then <code>ollama pull llama3.2</code>. Free and fully offline.';
+    }
+  }
+  aiProvider.addEventListener("change", aiUI);
+  aiUI();
+
+  $("#ai-btn").addEventListener("click", async () => {
+    const provider = aiProvider.value, field = aiField.value.trim();
+    if (provider === "anthropic") localStorage.setItem("sa-anthropic-key", field);
+    else localStorage.setItem("sa-ollama-model", field);
+    setStatus(aiStatus, "Generating questions… (can take ~20s on local models)");
+    $("#ai-btn").disabled = true;
+    try {
+      const items = await AI.generate({ provider, field, terms: enabledTerms(), n: 10 });
+      if (!items.length) throw new Error("No usable items came back — try again.");
+      const before = terms.length;
+      mergeTerms(items);
+      setStatus(aiStatus, `Added ${terms.length - before} AI-generated questions (source: “ai” — review them below).`, "ok");
+    } catch (err) {
+      console.error(err);
+      setStatus(aiStatus, err.message, "err");
+    }
+    $("#ai-btn").disabled = false;
   });
 
   /* ---------- library (IndexedDB) ---------- */
