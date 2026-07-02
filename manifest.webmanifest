@@ -1,0 +1,10 @@
+{
+  "name": "Study Arcade",
+  "short_name": "StudyArcade",
+  "description": "Turn study guides into exam-prep games: flashcards, crosswords, quizzes and more.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FBFBF7",
+  "theme_color": "#1F2B45",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

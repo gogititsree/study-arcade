@@ -128,6 +128,72 @@ const Games = (() => {
     ask();
   }
 
+  /* =================== TYPE IT (typed recall) =================== */
+  function typeit(stage, terms) {
+    const qs = shuffle(terms).slice(0, Math.min(12, terms.length));
+    let i = 0, score = 0;
+    stage.innerHTML = "";
+    const head = el("div", "game-head",
+      `<h3>Type it</h3><span class="scoreline" id="ti-score">Card 1 of ${qs.length}</span>`);
+    const box = el("div");
+    stage.append(head, box);
+
+    // Forgiving comparison: case/punctuation-insensitive, small typo tolerance.
+    const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    function editDistance(a, b) {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      const dp = Array.from({ length: m + 1 }, (_, r) => [r, ...Array(n).fill(0)]);
+      for (let c = 1; c <= n; c++) dp[0][c] = c;
+      for (let r = 1; r <= m; r++) for (let c = 1; c <= n; c++)
+        dp[r][c] = Math.min(dp[r - 1][c] + 1, dp[r][c - 1] + 1, dp[r - 1][c - 1] + (a[r - 1] === b[c - 1] ? 0 : 1));
+      return dp[m][n];
+    }
+    const isRight = (guess, answer) => {
+      const g = norm(guess), a = norm(answer);
+      if (!g) return false;
+      const tol = a.length >= 8 ? 2 : a.length >= 5 ? 1 : 0;
+      return editDistance(g, a) <= tol;
+    };
+
+    function ask() {
+      if (i >= qs.length) {
+        const pct = Math.round((score / qs.length) * 100);
+        box.innerHTML = `<div class="quiz-done">
+            <div class="big">${score} / ${qs.length}</div>
+            <p>${pct >= 80 ? "Recall like this passes exams. 🧠" : "Typed recall is the hardest drill — every rep counts."}</p>
+            <button class="btn btn-hi" id="ti-again">Play again</button></div>`;
+        box.querySelector("#ti-again").onclick = () => typeit(stage, terms);
+        return;
+      }
+      const q = qs[i];
+      box.innerHTML = `<div class="quiz-q"><span class="qlabel">TYPE THE TERM FOR THIS DEFINITION</span>${esc(q.def)}</div>
+        <div class="augment-row">
+          <input type="text" id="ti-input" autocomplete="off" spellcheck="false"
+                 placeholder="Your answer (${q.term.length} letters)…" aria-label="Your answer">
+          <button class="btn btn-hi" id="ti-submit">Check</button>
+        </div>
+        <p class="status" id="ti-feedback"></p><div id="ti-after"></div>`;
+      const input = box.querySelector("#ti-input"), fb = box.querySelector("#ti-feedback");
+      input.focus();
+      const submit = () => {
+        if (box.querySelector("#ti-next")) return;
+        const right = isRight(input.value, q.term);
+        if (right) score++;
+        fb.textContent = right ? "Correct! ✔" : `Not quite — the answer is “${q.term}”.`;
+        fb.className = "status " + (right ? "ok" : "err");
+        input.disabled = true; box.querySelector("#ti-submit").disabled = true;
+        const next = el("button", "btn btn-quiet quiz-next", i === qs.length - 1 ? "See results →" : "Next →");
+        next.id = "ti-next";
+        next.onclick = () => { i++; stage.querySelector("#ti-score").textContent = `Card ${Math.min(i + 1, qs.length)} of ${qs.length} · Score ${score}`; ask(); };
+        box.querySelector("#ti-after").appendChild(next); next.focus();
+      };
+      box.querySelector("#ti-submit").onclick = submit;
+      input.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+    }
+    ask();
+  }
+
   /* =================== WORD SEARCH =================== */
   function wordsearch(stage, terms) {
     const words = shuffle(terms.map(t => t.term.toUpperCase().replace(/[^A-Z]/g, "")))
@@ -383,7 +449,7 @@ const Games = (() => {
     stage.querySelector("#bank-print").onclick = () => window.print();
   }
 
-  const renderers = { flashcards, match, quiz, wordsearch, crossword, bank };
+  const renderers = { flashcards, match, quiz, typeit, wordsearch, crossword, bank };
   function render(game, stage, terms) { renderers[game]?.(stage, terms); }
 
   return { render };

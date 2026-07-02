@@ -9,9 +9,10 @@ Turn study guides and textbooks into **games**: flashcards, match-up, quizzes, w
 - **Upload PDF, DOCX, TXT, or Markdown** (multiple files at once), or paste text/glossaries directly
 - **Automatic term mining** — finds `Term: definition` glossary lines, definitional sentences ("X is a…", "X refers to…"), heading+description patterns, and `Q:/A:` pairs
 - **Web augmentation** — searches the free Wikipedia API for a topic (e.g. *CompTIA Security+*) and/or looks up your extracted terms, mixing short summaries into your games
-- **Six games**: Flashcards · Match up · Multiple-choice quiz · Word search · Auto-generated crossword · Question bank (export CSV/JSON, print to PDF)
+- **Seven games**: Flashcards · Match up · Multiple-choice quiz · Type it (typed recall with typo-tolerant checking) · Word search · Auto-generated crossword · Question bank (export CSV/JSON, print to PDF)
 - **Review step** — edit definitions inline, uncheck bad extractions, add terms manually
-- **Library** — save/load study sets in your browser via IndexedDB (Dexie)
+- **Library** — save/load study sets in your browser via IndexedDB (Dexie), plus **import** previously exported JSON/CSV banks
+- **Works offline** — a service worker caches the app (PWA installable); only web augmentation needs a connection
 
 ## Open-source stack
 
@@ -50,11 +51,16 @@ git branch -M main
 git push -u origin main
 ```
 
-Then enable free hosting:
+Then enable free hosting (pick either):
 
-1. On GitHub: **Settings → Pages**
-2. Source: **Deploy from a branch** → Branch: **main** / folder: **/ (root)** → Save
-3. In ~1 minute your site is live at `https://<your-username>.github.io/study-arcade/`
+**A. GitHub Actions (recommended — auto-deploys on every push):**
+1. On GitHub: **Settings → Pages** → Source: **GitHub Actions**
+2. The included workflow (`.github/workflows/deploy-pages.yml`) does the rest on each push to `main`.
+
+**B. Classic branch deploy:**
+1. **Settings → Pages** → Source: **Deploy from a branch** → **main** / **/ (root)** → Save
+
+Either way, the site goes live at `https://<your-username>.github.io/study-arcade/` within a minute or two.
 
 ## Using it
 

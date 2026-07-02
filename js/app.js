@@ -172,6 +172,52 @@
   }
   renderSets();
 
+  /* ---------- import (JSON / CSV from the question bank export) ---------- */
+  $("#import-btn").addEventListener("click", () => $("#import-input").click());
+  $("#import-input").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const text = await f.text();
+      let items = [];
+      if (f.name.toLowerCase().endsWith(".json")) {
+        const data = JSON.parse(text);
+        items = (Array.isArray(data) ? data : data.terms || [])
+          .filter(t => t && t.term && t.def)
+          .map(t => ({ term: String(t.term), def: String(t.def), source: t.source || "import" }));
+      } else {
+        // CSV: term,definition[,source] — handles quoted fields
+        const rows = text.split(/\r?\n/).filter(Boolean);
+        const parseRow = r => {
+          const out = []; let cur = "", inQ = false;
+          for (let i = 0; i < r.length; i++) {
+            const ch = r[i];
+            if (inQ) {
+              if (ch === '"' && r[i + 1] === '"') { cur += '"'; i++; }
+              else if (ch === '"') inQ = false;
+              else cur += ch;
+            } else if (ch === '"') inQ = true;
+            else if (ch === ",") { out.push(cur); cur = ""; }
+            else cur += ch;
+          }
+          out.push(cur); return out;
+        };
+        for (const r of rows) {
+          const [term, def, source] = parseRow(r);
+          if (term && def && term.toLowerCase() !== "term")
+            items.push({ term: term.trim(), def: def.trim(), source: (source || "import").trim() });
+        }
+      }
+      if (!items.length) { setStatus(buildStatus, "No usable term/definition rows in that file.", "err"); return; }
+      mergeTerms(items);
+      setStatus(buildStatus, `Imported ${items.length} terms from ${f.name}.`, "ok");
+    } catch (err) {
+      console.error(err);
+      setStatus(buildStatus, "Couldn't parse that file: " + err.message, "err");
+    }
+  });
+
   /* ---------- games ---------- */
   document.querySelectorAll(".game-tab").forEach(tab => {
     tab.addEventListener("click", () => {

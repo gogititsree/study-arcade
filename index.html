@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Arcade — turn your study guides into games</title>
 <meta name="description" content="Upload study guides or textbooks and generate crosswords, word searches, matching games, flashcards, and quizzes to prep for your exam.">
+<meta name="theme-color" content="#1F2B45">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -72,6 +75,10 @@
     <!-- Saved sets (IndexedDB) -->
     <section class="library">
       <h2 class="panel-title">Library <span class="opt">saved in your browser</span></h2>
+      <div class="term-actions">
+        <button id="import-btn" class="btn btn-quiet">Import JSON / CSV</button>
+        <input type="file" id="import-input" accept=".json,.csv" hidden>
+      </div>
       <ul id="set-list" class="set-list"><li class="hint">No saved sets yet.</li></ul>
     </section>
   </aside>
@@ -89,6 +96,7 @@
         <button class="game-tab active" data-game="flashcards" role="tab">Flashcards</button>
         <button class="game-tab" data-game="match" role="tab">Match&nbsp;up</button>
         <button class="game-tab" data-game="quiz" role="tab">Quiz</button>
+        <button class="game-tab" data-game="typeit" role="tab">Type&nbsp;it</button>
         <button class="game-tab" data-game="wordsearch" role="tab">Word&nbsp;search</button>
         <button class="game-tab" data-game="crossword" role="tab">Crossword</button>
         <button class="game-tab" data-game="bank" role="tab">Question&nbsp;bank</button>
@@ -110,5 +118,10 @@
 <script src="js/augment.js"></script>
 <script src="js/games.js"></script>
 <script src="js/app.js"></script>
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
 </body>
 </html>
